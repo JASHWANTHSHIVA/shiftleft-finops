@@ -1,0 +1,23 @@
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: finops-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  localstack:
+    image: localstack/localstack:latest
+    container_name: finops-localstack
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      - SERVICES=s3,sqs
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN}
+    volumes:
+      - ./localstack-init.sh:/etc/localstack/init/ready.d/init-aws.sh
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  mongo_data:
