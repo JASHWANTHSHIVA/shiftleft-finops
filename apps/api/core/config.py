@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     otel_enabled: bool = True
     otel_service_name: str = "shiftleft-finops-api"
     otel_exporter_otlp_endpoint: str | None = None
+    cors_origins_csv: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins_csv.split(",") if origin.strip()]
 
 
 def get_settings() -> Settings:

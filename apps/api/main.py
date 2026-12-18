@@ -4,12 +4,14 @@ from typing import Any
 
 import duckdb
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pymongo import AsyncMongoClient
 
 from apps.api.core.config import get_settings
 from apps.api.core.telemetry import configure_telemetry
 from apps.api.engines.azure_pricing import AzurePricingClient
 from apps.api.routes.agent import router as agent_router
+from apps.api.routes.dashboard import router as dashboard_router
 from apps.api.routes.finops import router as finops_router
 
 
@@ -32,10 +34,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     await client.close()
 
 
+_boot_settings = get_settings()
 app = FastAPI(title="Shift-Left Cloud & AI FinOps API", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_boot_settings.cors_origins(),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(finops_router)
 app.include_router(agent_router)
-configure_telemetry(app=app, settings=get_settings())
+app.include_router(dashboard_router)
+configure_telemetry(app=app, settings=_boot_settings)
 
 
 @app.get("/health")
