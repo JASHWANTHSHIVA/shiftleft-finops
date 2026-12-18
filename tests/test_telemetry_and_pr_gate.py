@@ -5,6 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai import UsageLimitExceeded, models
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 
 from apps.api.agent.remediation_agent import FinOpsAgentDeps, run_remediation
@@ -134,3 +136,41 @@ async def test_pr_gate_cli_block_and_pass_flows(tmp_path: Path) -> None:
     assert exit_code_for_gate("WARN", fail_on_warn=True) == 1
     assert pass_remediation is None
     assert "All FinOps policy rules" in pass_md
+
+
+async def test_pr_gate_degrades_gracefully_when_llm_fails(tmp_path: Path) -> None:
+    blocked_tf = tmp_path / "blocked.tf"
+    blocked_tf.write_text(
+        """
+        resource "azurerm_linux_virtual_machine" "gpu_dev" {
+          name     = "finops-dev-vm"
+          location = "eastus"
+          size     = "Standard_NC24ads_A100_v4"
+          tags = {
+            owner       = "ml-team"
+            cost_center = "cc-202"
+            environment = "dev"
+          }
+        }
+        """,
+        encoding="utf-8",
+    )
+
+    def _failing_model(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        raise RuntimeError("503 upstream overloaded")
+
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(_mock_azure_handler)) as client:
+        report, remediation, md = await evaluate_iac_file(
+            input_path=blocked_tf,
+            budget_threshold_usd=500.0,
+            pricing_client=AzurePricingClient(http_client=client),
+            with_agent=True,
+            agent_model=FunctionModel(_failing_model),
+        )
+
+    assert report.gate_status == "BLOCK"
+    assert exit_code_for_gate(report.gate_status) == 2
+    assert remediation is None
+    assert PR_COMMENT_MARKER in md
+    assert "FINOPS-002" in md
+    assert "Deterministic policy gate remains enforced." in md

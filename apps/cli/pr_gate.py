@@ -25,9 +25,22 @@ from apps.api.engines.iac_parser import (
 PR_COMMENT_MARKER = "<!-- shiftleft-finops-gate -->"
 
 
+def _summarize_agent_error(exc: Exception) -> str:
+    status_code = getattr(exc, "status_code", None)
+    if status_code == 429:
+        return f"{type(exc).__name__} (HTTP 429: upstream model quota exhausted)"
+    if status_code == 503:
+        return f"{type(exc).__name__} (HTTP 503: upstream model temporarily unavailable)"
+    if status_code is not None:
+        return f"{type(exc).__name__} (HTTP {status_code})"
+    first_line = str(exc).splitlines()[0][:120] if str(exc) else "unexpected error"
+    return f"{type(exc).__name__}: {first_line}"
+
+
 def render_pr_markdown(
     report: IaCEstimateReport,
     remediation: RemediationRunResult | None = None,
+    agent_error: str | None = None,
 ) -> str:
     lines: list[str] = [
         PR_COMMENT_MARKER,
@@ -72,14 +85,30 @@ def render_pr_markdown(
                 "",
                 (
                     f"_Model: `{remediation.model_used}` | "
-                    f"Requests: {remediation.requests} | "
-                    f"Tokens: {remediation.input_tokens} in / "
-                    f"{remediation.output_tokens} out_"
+                    f"Risk: `{remediation.plan.risk_level}` | "
+                    f"Tokens: {remediation.input_tokens} in / {remediation.output_tokens} out_"
+                ),
+            ]
+        )
+        if remediation.plan.grounded_tool_checks:
+            checks = ", ".join(f"`{c}`" for c in remediation.plan.grounded_tool_checks)
+            lines.append(f"_Grounded tool checks: {checks}_")
+    elif agent_error is not None:
+        lines.extend(
+            [
+                "",
+                "---",
+                "",
+                "### Agentic Remediation Plan",
+                "",
+                (
+                    f"_AI remediation unavailable (`{agent_error}`). "
+                    "Deterministic policy gate remains enforced._"
                 ),
             ]
         )
 
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines)
 
 
 async def evaluate_iac_file(
@@ -104,6 +133,7 @@ async def evaluate_iac_file(
     )
 
     remediation: RemediationRunResult | None = None
+    agent_error: str | None = None
     if with_agent and report.violations:
         cfg = settings or get_settings()
         selected_model: str | Model = agent_model or cfg.llm_model
@@ -113,16 +143,19 @@ async def evaluate_iac_file(
                 pricing_client=client,
                 budget_threshold_usd=budget_threshold_usd,
             )
-            remediation = await run_remediation(
-                deps=deps,
-                model=selected_model,
-                iac_report=report,
-                request_limit=cfg.agent_request_limit,
-                tool_calls_limit=cfg.agent_tool_calls_limit,
-                total_tokens_limit=cfg.agent_total_tokens_limit,
-            )
+            try:
+                remediation = await run_remediation(
+                    deps=deps,
+                    model=selected_model,
+                    iac_report=report,
+                    request_limit=cfg.agent_request_limit,
+                    tool_calls_limit=cfg.agent_tool_calls_limit,
+                    total_tokens_limit=cfg.agent_total_tokens_limit,
+                )
+            except Exception as exc:
+                agent_error = _summarize_agent_error(exc)
 
-    markdown = render_pr_markdown(report, remediation)
+    markdown = render_pr_markdown(report, remediation, agent_error=agent_error)
     return report, remediation, markdown
 
 
