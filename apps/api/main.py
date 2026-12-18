@@ -8,6 +8,7 @@ from pymongo import AsyncMongoClient
 
 from apps.api.core.config import get_settings
 from apps.api.engines.azure_pricing import AzurePricingClient
+from apps.api.routes.agent import router as agent_router
 from apps.api.routes.finops import router as finops_router
 
 
@@ -25,12 +26,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.mongo_client = client
     app.state.db = db
     app.state.pricing_client = pricing_client
+    app.state.agent_model = settings.llm_model
     yield
     await client.close()
 
 
 app = FastAPI(title="Shift-Left Cloud & AI FinOps API", lifespan=lifespan)
 app.include_router(finops_router)
+app.include_router(agent_router)
 
 
 @app.get("/health")
