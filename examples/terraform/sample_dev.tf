@@ -1,11 +1,11 @@
-resource "azurerm_linux_virtual_machine" "api" {
-  name     = "finops-dev-api"
+resource "azurerm_linux_virtual_machine" "gpu_dev" {
+  name     = "finops-dev-gpu"
   location = "eastus"
-  size     = "Standard_B2s"
+  size     = "Standard_NC24ads_A100_v4"
 
   tags = {
-    owner       = "platform-team"
-    cost_center = "cc-101"
+    owner       = "ml-team"
+    cost_center = "cc-202"
     environment = "dev"
   }
 }
