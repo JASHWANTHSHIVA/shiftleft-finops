@@ -6,6 +6,32 @@ on:
   pull_request:
 
 jobs:
+  web-lint-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Lint web app (Oxlint)
+        run: npm run lint
+
+      - name: Type-check and build (tsc + Vite)
+        run: npm run build
+        
   quality-and-tests:
     runs-on: ubuntu-latest
 
