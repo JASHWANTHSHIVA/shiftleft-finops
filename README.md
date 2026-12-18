@@ -9,19 +9,25 @@ A full-stack, zero-cloud-cost FinOps engineering platform that shifts cloud and 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    PR[GitHub Pull Request / Terraform HCL] -->|CLI & Action| Gate[IaC Cost Estimator & Policy Gate<br/>FINOPS-001 to FINOPS-004]
-    Gate -->|Live SKU Lookup| Azure[Azure Retail Prices API]
-    Azure <-->|24h TTL Cache| Mongo[(MongoDB 8.0)]
+flowchart TB
+    subgraph ShiftLeft["Shift-Left PR Gate"]
+        PR["GitHub PR / Terraform HCL"] -->|CLI & Action| Gate["IaC Cost Estimator & Policy Gate<br/>FINOPS-001 to FINOPS-004"]
+        Gate -->|Live SKU Lookup| Azure["Azure Retail Prices API"]
+        Azure <-->|24h TTL Cache| Mongo[("MongoDB 8.0")]
+    end
 
-    Billing[FOCUS 1.5 / 1.4 Parquet] -->|Idempotent POST| API[FastAPI REST API<br/>Python 3.13 + Pydantic v2]
-    API -->|Upload + Enqueue| AWS[LocalStack S3 &rarr; SQS &rarr; DLQ]
-    AWS -->|Async Worker| DuckDB[DuckDB 2.0.1 LTS Engine<br/>Variance, Attribution & Z-Score]
-    DuckDB -->|Persist Audits| Mongo
+    subgraph Ingestion["FOCUS 1.5 / 1.4 Analytics Pipeline"]
+        Billing["FOCUS Parquet Billing"] -->|Idempotent POST| API["FastAPI API<br/>Python 3.13 + Pydantic v2"]
+        API -->|Upload + Enqueue| AWS["LocalStack S3 &rarr; SQS &rarr; DLQ"]
+        AWS -->|Async Worker| DuckDB["DuckDB 2.0.1 LTS<br/>Variance, Attribution & Z-Score"]
+        DuckDB -->|Persist Audits| Mongo
+    end
 
-    Gate -->|Violations| Agent[Pydantic AI V2 Agent<br/>Gemini + Grounded Tools]
-    DuckDB -->|Anomalies| Agent
-    Agent -->|Verify Price & HCL| Gate
-    Agent -->|Usage & Spans| OTel[OpenTelemetry OTLP]
-
-    UI[React + TypeScript + Vite<br/>Tailwind CSS v4] <-->|REST + CORS| API
+    subgraph Remediation["Grounded AI & Dashboard"]
+        Gate -->|Violations| Agent["Pydantic AI V2 Agent<br/>Gemini + Grounded Tools"]
+        DuckDB -->|Anomalies| Agent
+        Agent -->|Verify Price & HCL| Gate
+        Agent -->|Usage & Spans| OTel["OpenTelemetry OTLP"]
+        UI["React + Vite + Tailwind v4"] <-->|REST + CORS| API
+    end
+```
