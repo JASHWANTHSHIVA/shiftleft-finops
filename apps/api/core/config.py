@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     sqs_ingest_queue: str = "finops-ingest-queue"
     duckdb_memory_limit: str = "256MB"
     duckdb_threads: int = 2
+    llm_model: str = "google:gemini-4-hydrogen"
+    agent_request_limit: int = 8
 
 
 def get_settings() -> Settings:

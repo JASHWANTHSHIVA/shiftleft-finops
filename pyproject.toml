@@ -13,6 +13,7 @@ dependencies = [
     "boto3>=1.35.0",
     "python-hcl2>=6.0.0",
     "python-multipart>=0.0.36",
+    "pydantic-ai-slim[google]>=2.80.0",
 ]
 
 [dependency-groups]
