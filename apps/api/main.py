@@ -7,20 +7,30 @@ from fastapi import FastAPI
 from pymongo import AsyncMongoClient
 
 from apps.api.core.config import get_settings
+from apps.api.engines.azure_pricing import AzurePricingClient
+from apps.api.routes.finops import router as finops_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     settings = get_settings()
     client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(settings.mongo_uri)
+    db = client["shiftleft_finops"]
+
+    pricing_client = AzurePricingClient(db=db)
+    await pricing_client.ensure_indexes()
+    await db["ingestion_jobs"].create_index("idempotency_key", unique=True)
+
     app.state.settings = settings
     app.state.mongo_client = client
-    app.state.db = client["shiftleft_finops"]
+    app.state.db = db
+    app.state.pricing_client = pricing_client
     yield
     await client.close()
 
 
 app = FastAPI(title="Shift-Left Cloud & AI FinOps API", lifespan=lifespan)
+app.include_router(finops_router)
 
 
 @app.get("/health")

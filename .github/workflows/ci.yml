@@ -24,6 +24,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Start LocalStack (S3 + SQS + DLQ)
+        env:
+          LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
+        run: |
+          docker compose -f infra/docker-compose.yml up -d localstack
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:4566/_localstack/init/ready | grep -q '"completed": true'; then
+              echo "LocalStack ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs finops-localstack
+          exit 1
+
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -43,4 +58,10 @@ jobs:
       - name: Run tests with coverage
         env:
           MONGO_URI: mongodb://localhost:27017
+          AWS_ENDPOINT_URL: http://localhost:4566
+          AWS_DEFAULT_REGION: us-east-1
+          AWS_ACCESS_KEY_ID: test
+          AWS_SECRET_ACCESS_KEY: test
+          S3_RAW_BUCKET: finops-focus-raw
+          SQS_INGEST_QUEUE: finops-ingest-queue
         run: uv run pytest -v --cov=apps --cov-report=term-missing
