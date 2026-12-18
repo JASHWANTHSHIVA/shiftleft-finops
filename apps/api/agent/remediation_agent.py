@@ -27,7 +27,9 @@ Strict rules:
    the reported cost and the tool-verified replacement cost (use 0.0 if no cost reduction).
 4. Produce a concise, actionable `pr_markdown_comment` suitable for posting directly
    on a GitHub Pull Request.
-5. When FINOPS-002 blocks a non-prod GPU SKU (NC/ND/NV), do not repeatedly validate other blocked GPU SKUs—price 1 to 2 compliant CPU alternatives (e.g., Standard_D4s_v5 or Standard_B2s) and validate the single best patch.
+5. When FINOPS-002 blocks a non-prod GPU SKU (NC/ND/NV), do not repeatedly
+   validate other blocked GPU SKUs—price 1-2 compliant CPU alternatives
+   (e.g., Standard_D4s_v5 or Standard_B2s) and validate the single best patch.
 """.strip()
 
 
