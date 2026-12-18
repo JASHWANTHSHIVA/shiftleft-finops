@@ -7,3 +7,6 @@ __pycache__/
 .env.*
 *.parquet
 infra/volume/
+.coverage
+coverage.xml
+htmlcov/
