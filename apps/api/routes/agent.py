@@ -84,11 +84,13 @@ async def remediate(
             iac_report=iac_report,
             focus_summary=body.focus_summary,
             request_limit=settings.agent_request_limit,
+            tool_calls_limit=settings.agent_tool_calls_limit,
+            total_tokens_limit=settings.agent_total_tokens_limit,
         )
     except UsageLimitExceeded as exc:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Agent request limit exceeded: {exc}",
+            detail=f"Agent usage limit exceeded: {exc}",
         ) from exc
 
     await request.app.state.db["remediation_runs"].insert_one(

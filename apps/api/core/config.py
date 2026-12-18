@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     duckdb_threads: int = 2
     llm_model: str = "google:gemini-4-hydrogen"
     agent_request_limit: int = 8
+    agent_tool_calls_limit: int = 12
+    agent_total_tokens_limit: int = 30_000
+    otel_enabled: bool = True
+    otel_service_name: str = "shiftleft-finops-api"
+    otel_exporter_otlp_endpoint: str | None = None
 
 
 def get_settings() -> Settings:

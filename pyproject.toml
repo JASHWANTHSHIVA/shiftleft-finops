@@ -14,6 +14,9 @@ dependencies = [
     "python-hcl2>=6.0.0",
     "python-multipart>=0.0.36",
     "pydantic-ai-slim[google]>=2.80.0",
+    "opentelemetry-sdk>=1.46.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
+    "opentelemetry-instrumentation-fastapi>=0.67b2",
 ]
 
 [dependency-groups]

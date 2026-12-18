@@ -1,0 +1,76 @@
+name: FinOps PR Gate
+
+on:
+  pull_request:
+    paths:
+      - "**/*.tf"
+      - "examples/terraform/**"
+      - "apps/api/engines/iac_parser.py"
+      - "apps/cli/pr_gate.py"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  finops-gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run Shift-Left FinOps PR Gate
+        id: finops
+        continue-on-error: true
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          PYDANTIC_AI_NO_BANNER: "1"
+        run: |
+          uv run python -m apps.cli.pr_gate \
+            --input examples/terraform/sample_dev.tf \
+            --budget 500 \
+            --with-agent \
+            --output-markdown pr_finops_comment.md
+
+      - name: Post or update sticky PR comment
+        if: always() && hashFiles('pr_finops_comment.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('pr_finops_comment.md', 'utf8');
+            const marker = '<!-- shiftleft-finops-gate -->';
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Enforce FinOps Gate exit code
+        if: steps.finops.outcome != 'success'
+        run: exit 1

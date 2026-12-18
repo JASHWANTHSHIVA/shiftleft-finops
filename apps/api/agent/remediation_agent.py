@@ -201,7 +201,9 @@ async def run_remediation(
     model: str | Model,
     iac_report: IaCEstimateReport | None = None,
     focus_summary: FocusSummary | None = None,
-    request_limit: int = 6,
+    request_limit: int = 8,
+    tool_calls_limit: int | None = None,
+    total_tokens_limit: int | None = None,
 ) -> RemediationRunResult:
     if iac_report is None and focus_summary is None:
         raise ValueError("Provide at least one of 'iac_report' or 'focus_summary'")
@@ -211,7 +213,11 @@ async def run_remediation(
         prompt,
         deps=deps,
         model=model,
-        usage_limits=UsageLimits(request_limit=request_limit),
+        usage_limits=UsageLimits(
+            request_limit=request_limit,
+            tool_calls_limit=tool_calls_limit,
+            total_tokens_limit=total_tokens_limit,
+        ),
     )
     usage = result.usage
     model_label = model if isinstance(model, str) else model.model_name
