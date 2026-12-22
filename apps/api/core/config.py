@@ -1,10 +1,14 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AliasChoices, Field
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
-    mongo_uri: str = "mongodb://localhost:27017"
+    mongo_uri: str = Field(
+        default="mongodb://localhost:27017",
+        validation_alias=AliasChoices("MONGO_URI", "MONGODB_URI"),
+    )
     aws_endpoint_url: str = "http://localhost:4566"
     aws_default_region: str = "us-east-1"
     s3_raw_bucket: str = "finops-focus-raw"
