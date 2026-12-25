@@ -95,7 +95,7 @@ export default function App() {
             {apiOffline ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-medium text-rose-300">
                 <Activity className="h-3.5 w-3.5" />
-                API Offline (start FastAPI on :8000)
+                API Waking (~50s free-tier cold start)
               </span>
             ) : health ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
