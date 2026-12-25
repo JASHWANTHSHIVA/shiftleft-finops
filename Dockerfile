@@ -12,6 +12,6 @@ RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
 COPY apps ./apps
 COPY examples ./examples
 
-EXPOSE 8000
+EXPOSE 10000
 
-CMD ["uv", "run", "--no-sync", "uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+CMD ["sh", "-c", "uv run --no-sync uvicorn apps.api.main:app --host 0.0.0.0 --port ${PORT:-10000} --proxy-headers --forwarded-allow-ips=*"]
