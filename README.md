@@ -3,7 +3,7 @@
 - **Live App:** [shiftleft-finops-web.onrender.com](https://shiftleft-finops-web.onrender.com)
 - **API Docs (Swagger):** [shiftleft-finops-api.onrender.com/docs](https://shiftleft-finops-api.onrender.com/docs)
 
-> Hosted on Render Free Tier — initial API request may take ~50 seconds to cold-start.
+> Hosted on Render Free Tier, initial API request may take ~50 seconds to cold-start.
 
 # Shift-Left Cloud & AI FinOps Platform
 
