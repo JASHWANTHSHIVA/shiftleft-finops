@@ -4,6 +4,7 @@
 - **API Docs (Swagger):** [shiftleft-finops-api.onrender.com/docs](https://shiftleft-finops-api.onrender.com/docs)
 
 > Hosted on Render Free Tier, initial API request may take ~50 seconds to cold-start.
+![ShiftLeft FinOps Live Grounded Remediation Plan](docs/Live-test1.png)
 
 # Shift-Left Cloud & AI FinOps Platform
 
